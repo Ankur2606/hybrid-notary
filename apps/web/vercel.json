@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/lcd/:path*", "destination": "https://api-testnet.qore.host/:path*" },
+    { "source": "/evm", "destination": "https://evm-testnet.qore.host" }
+  ]
+}
