@@ -10,7 +10,7 @@ Bhavya Pratap Singh Tomar owns the project, the accounts and every decision that
 
 - Chose to enter Build Before Q-Day, set the Quantum Pass level and set the rules for the work: latest tech, real innovation, proof of work, no filler text.
 - Signed in to the fest and connected GitHub himself. Decides the X and QoreX wallet connections, which need his own accounts.
-- Approved that the agent create a fresh throwaway testnet wallet and keep its secrets in a vault. The seed never appears in the repo.
+- Directed the agent to create a fresh throwaway testnet wallet for the demo and keep its seed in a vault, shared with him through a one time copy link. The seed never appears in the repo.
 - Owns the final form submission.
 
 ## What the AI agent did
