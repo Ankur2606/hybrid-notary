@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-350e30f29b54915191eb62da06ea558018b35a60",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.23.0"
+  },
+  "userSourceNameMap": {
+    "contracts/Notary.sol": "project/contracts/Notary.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Notary.sol": {
+        "content": "// SPDX-License-Identifier: Apache-2.0\npragma solidity ^0.8.24;\n\n/// @title Notary\n/// @notice Anchors the SHA-256 digest of a document on QoreChain. The sender\n///         account carries a registered ML-DSA-87 key, so every seal comes from\n///         an account that is protected against a classical-key-only attacker.\ncontract Notary {\n    struct Seal {\n        address sealer;\n        uint64 blockNumber;\n        uint64 timestamp;\n        string label;\n    }\n\n    mapping(bytes32 => Seal) private seals;\n    uint256 public sealCount;\n\n    event Sealed(bytes32 indexed digest, address indexed sealer, string label);\n\n    error AlreadySealed(bytes32 digest);\n    error EmptyDigest();\n\n    /// @param digest SHA-256 of the document, computed off chain.\n    /// @param label A short human note, for example a file name.\n    function seal(bytes32 digest, string calldata label) external {\n        if (digest == bytes32(0)) revert EmptyDigest();\n        if (seals[digest].sealer != address(0)) revert AlreadySealed(digest);\n        seals[digest] = Seal(msg.sender, uint64(block.number), uint64(block.timestamp), label);\n        sealCount += 1;\n        emit Sealed(digest, msg.sender, label);\n    }\n\n    /// @notice Look up a digest. sealer is the zero address when it is unknown.\n    function lookup(bytes32 digest)\n        external\n        view\n        returns (address sealer, uint64 blockNumber, uint64 timestamp, string memory label)\n    {\n        Seal storage s = seals[digest];\n        return (s.sealer, s.blockNumber, s.timestamp, s.label);\n    }\n}\n"
+      }
+    }
+  }
+}

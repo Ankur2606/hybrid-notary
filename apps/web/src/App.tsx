@@ -9,7 +9,7 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string> {
 }
 
 // lookup(bytes32) selector
-const LOOKUP = "0x" + "bc3b5bf0";
+const LOOKUP = "0xf39ec1f7";
 
 async function lookupDigest(digest: string): Promise<{ sealer: string; block: number; time: number; label: string } | null> {
   const res = await fetch("/evm", {

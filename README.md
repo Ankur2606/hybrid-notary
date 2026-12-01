@@ -2,7 +2,7 @@
 
 A document notary for QoreChain. You seal the SHA-256 fingerprint of a file in a small Solidity contract, from an account whose every native action is signed twice (secp256k1 and ML-DSA-87). Anyone can later drop the same file into the web app, see whether it was sealed, by which account, in which block, and inspect the on chain proof that the validators checked both signatures.
 
-Built for Build Before Q-Day, Quantum Pass level.
+Built for Build Before Q-Day, Quantum Pass level. Live app: https://hybrid-notary-qday.netlify.app
 
 ## Why this shape
 
