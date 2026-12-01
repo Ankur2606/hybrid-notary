@@ -10,6 +10,8 @@
     "window": "tsx --env-file=.env scripts/window.ts",
     "deploy:testnet": "hardhat ignition deploy ignition/modules/Notary.ts --network qorechainTestnet",
     "seal": "tsx --env-file=.env scripts/seal.ts",
+    "sealsigned": "tsx --env-file=.env scripts/sealsigned.ts",
+    "deploy:pq": "tsx --env-file=.env scripts/deploy-pq.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

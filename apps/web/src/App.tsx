@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { createPublicClient, http, parseAbi, hexToBytes, type Hex } from "viem";
+import { pqcVerify } from "@qorechain/sdk";
 
 const NOTARY = (import.meta.env.VITE_NOTARY_ADDRESS ?? "") as string;
 const EXPLORER = "https://explore.qore.network";
@@ -8,31 +10,42 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// lookup(bytes32) selector
-const LOOKUP = "0xf39ec1f7";
+const abi = parseAbi([
+  "function lookup(bytes32 digest) view returns (address sealer, uint64 blockNumber, uint64 timestamp, string label, bytes32 keyHash, bool keyStillRegistered)",
+  "function receiptMessage(bytes32 digest, address sealer, uint64 nonce, uint64 deadline) view returns (bytes)",
+  "function verifyReceipt(bytes32 digest, bytes pubkey, bytes pqSignature) view returns (bool)",
+  "event SealedSigned(bytes32 indexed digest, address indexed sealer, bytes32 indexed keyHash, uint64 nonce, uint64 deadline, string label, bytes pqSignature)",
+]);
+const keyAbi = parseAbi([
+  "function pqcKeyStatus(address account) view returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)",
+]);
+const KEY_PRECOMPILE = "0x0000000000000000000000000000000000000a02" as const;
+const client = createPublicClient({ transport: http("/evm") });
 
-async function lookupDigest(digest: string): Promise<{ sealer: string; block: number; time: number; label: string } | null> {
-  const res = await fetch("/evm", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "eth_call",
-      params: [{ to: NOTARY, data: LOOKUP.slice(0, 10) + digest }, "latest"],
-    }),
-  });
-  const j = (await res.json()) as { result?: string; error?: { message: string } };
-  if (j.error || !j.result) throw new Error(j.error?.message ?? "no result from the EVM endpoint");
-  const hex = j.result.slice(2);
-  const word = (i: number) => hex.slice(i * 64, (i + 1) * 64);
-  const sealer = "0x" + word(0).slice(24);
-  if (/^0+$/.test(sealer.slice(2))) return null;
-  const off = parseInt(word(3), 16) * 2;
-  const len = parseInt(hex.slice(off, off + 64), 16);
-  const bytes = hex.slice(off + 64, off + 64 + len * 2).match(/.{2}/g) ?? [];
-  const label = new TextDecoder().decode(Uint8Array.from(bytes.map((b) => parseInt(b, 16))));
-  return { sealer, block: parseInt(word(1), 16), time: parseInt(word(2), 16), label };
+interface Found {
+  sealer: string;
+  block: number;
+  time: number;
+  label: string;
+  keyStillRegistered: boolean;
+  chainVerified: boolean;
+  browserVerified: boolean;
+  nonce: number;
+}
+
+async function lookupDigest(digest: string): Promise<Found | null> {
+  const d = ("0x" + digest) as Hex;
+  const addr = NOTARY as Hex;
+  const [sealer, block, time, label, , still] = await client.readContract({ address: addr, abi, functionName: "lookup", args: [d] });
+  if (/^0x0+$/.test(sealer)) return null;
+  const logs = await client.getLogs({ address: addr, event: abi[3], args: { digest: d }, fromBlock: block, toBlock: block });
+  const ev = logs[0]?.args;
+  if (!ev || ev.pqSignature === undefined) throw new Error("The seal exists but its receipt event was not found in its block.");
+  const [, , pubkey] = await client.readContract({ address: KEY_PRECOMPILE, abi: keyAbi, functionName: "pqcKeyStatus", args: [sealer] });
+  const chainVerified = await client.readContract({ address: addr, abi, functionName: "verifyReceipt", args: [d, pubkey, ev.pqSignature] });
+  const message = await client.readContract({ address: addr, abi, functionName: "receiptMessage", args: [d, sealer, ev.nonce!, ev.deadline!] });
+  const browserVerified = pqcVerify(hexToBytes(pubkey), hexToBytes(message), hexToBytes(ev.pqSignature));
+  return { sealer, block: Number(block), time: Number(time), label, keyStillRegistered: still, chainVerified, browserVerified, nonce: Number(ev.nonce) };
 }
 
 interface TxProof {
@@ -92,8 +105,7 @@ export function App(): JSX.Element {
         <p className="tag">QoreChain testnet</p>
         <h1>Hybrid Notary</h1>
         <p className="lede">
-          Seal a document's fingerprint on a chain whose validators check two signatures on every transaction, one classical and one
-          post quantum. Later, anyone can drop the file here and see if it was sealed, by whom and when. Nothing leaves your browser except a 32 byte hash.
+          Every seal carries a post quantum receipt: the sealer signs it with ML-DSA-87 and the contract checks it on chain before it stores anything. Drop a file to see if it was sealed, by whom and when, and re-verify the receipt yourself. Nothing leaves your browser except a 32 byte hash.
         </p>
       </header>
 
@@ -114,6 +126,11 @@ export function App(): JSX.Element {
             <p>
               block {found.block}, {new Date(found.time * 1000).toUTCString()}
             </p>
+            <ul>
+              <li>ML-DSA-87 receipt verified by the chain (pqcVerify precompile): {found.chainVerified ? "yes" : "no"}</li>
+              <li>Same receipt verified again in your browser: {found.browserVerified ? "yes" : "no"}</li>
+              <li>Signing key is still the one registered for this account: {found.keyStillRegistered ? "yes" : "no, the key was rotated after sealing"}</li>
+            </ul>
           </div>
         )}
       </section>

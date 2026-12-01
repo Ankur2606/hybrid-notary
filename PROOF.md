@@ -25,3 +25,15 @@ Result when I ran it: code 0, event pqc_hybrid_verify with algorithm_id dilithiu
 Drop `demo-document.txt` from this repo into the live app, or call `lookup(bytes32)` on the contract with the digest above. The sealer is the account above.
 
 Live app: https://hybrid-notary-qday.netlify.app
+
+## PQNotary (signed receipts), current contract
+
+| Item | Value |
+| --- | --- |
+| Window open tx (hybrid signed) | 1C2CB3554CE286115E044FF94DF9C4A079FD53B874379B744A507CCBFF310985 |
+| PQNotary deploy tx | 0xbd740bc7b0c93ee149ea573b3d62d63cfb0eb26580aaeb7aa529a08549cc5574 (block 11112683) |
+| PQNotary contract | 0x0a59b13bc359ed0baa8d08d1f1cdeb6ad4039871 |
+| Signed seal tx | 0x105f9a3398aa7c84d101ee4b667e1966fa6f81b3d2fc7b1be2310843c0bd07bd (block 11112699) |
+| Sealed file | demo-document.txt, sha256 218ae333d36d5992b0100a409fc81fef3ac1457eecccb6580985d9fc4b98d10c |
+
+The seal call passed the receipt through the real `pqcVerify` precompile on testnet. `verifyReceipt(digest, pubkey, signature)` returned true afterwards, and the web app re-verifies the same signature in the browser.
