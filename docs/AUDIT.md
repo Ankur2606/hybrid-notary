@@ -27,4 +27,12 @@ All three are covered by tests named `QCAI F1`, `QCAI F2`, `QCAI F3` in `contrac
 
 ## Stage 2 (second QCAI run)
 
-The free daily audit had been used for stage 1, so stage 2 runs on the next UTC day, before the 2 December 23:59 UTC deadline. Its report and screenshots are added to this folder when it lands. If it is missing here, stage 2 had not completed yet.
+Run on 2 December after the free daily reset, same settings (testnet toggle, Ethereum EVM). Result: security score 85, risk MEDIUM, 3 findings, quantum readiness "Not scored" (expected). Screenshots: `docs/audit/stage2-report-top.png`, `docs/audit/stage2-report-findings.png`.
+
+| # | Finding as reported | Severity | Assessment | Resolution |
+| --- | --- | --- | --- | --- |
+| S1 | Potential front running in nonce management: an attacker front runs a transaction to increment the nonce | Medium | Does not apply. The nonce lives per sealer and only moves inside `sealSigned` after `pqcVerify` passes, in the same atomic transaction. Nobody can increment another account's nonce: a front running copy carries a signature over the attacker's own key and nonce, not the victim's. | Same regression tests as stage 1 F1 and F3 (`QCAI F1`, `QCAI F3`). No contract change needed. |
+| S2 | Unbounded storage growth | Low | Same as stage 1 F2. Mapping reads cost the same at any size and each seal pays its own storage. | Regression test `QCAI F2`. Documented, no contract change. |
+| S3 | Missing ERC standards compliance (no ERC-165 or ERC-721) | Info | Accepted as designed. A notary stores seals, it is not a token and does not receive arbitrary contract calls, so no token interface applies. | Documented here, no contract change. |
+
+Two independent runs a day apart produced the same score and overlapping findings, and every finding across both is either covered by a regression test or documented as accepted.
